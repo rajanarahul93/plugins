@@ -28,11 +28,11 @@ import { ReactElement, useCallback, useMemo } from 'react';
 import { getServiceColor } from './utils/utils';
 import { TraceTableOptions } from './trace-table-model';
 
-const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'long',
   timeStyle: 'medium',
 }).format;
-const UTC_DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
+const UTC_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'long',
   timeStyle: 'long',
   timeZone: 'UTC',

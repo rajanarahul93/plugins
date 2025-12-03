@@ -16,7 +16,20 @@ import { Table, TableCellConfigs, TableColumnConfig } from '@perses-dev/componen
 import { ReactElement, useEffect, useMemo, useState } from 'react';
 import { formatValue, Labels, QueryDataType, TimeSeries, TimeSeriesData, transformData } from '@perses-dev/core';
 import { PaginationState, SortingState, ColumnFiltersState } from '@tanstack/react-table';
-import { useTheme, Theme, Typography, Box } from '@mui/material';
+import {
+  useTheme,
+  Theme,
+  Typography,
+  Box,
+  IconButton,
+  Paper,
+  Divider,
+  Checkbox,
+  FormControlLabel,
+  List,
+  ListItem,
+  ListItemText,
+} from '@mui/material';
 import { ColumnSettings, TableOptions, evaluateConditionalFormatting } from '../models';
 import { EmbeddedPanel } from './EmbeddedPanel';
 
@@ -60,95 +73,76 @@ function ColumnFilterDropdown({
   const values = [...new Set(allValues)].filter((v) => v != null).sort();
   if (values.length === 0) {
     return (
-      <div
+      <Paper
         data-filter-dropdown
-        style={{
+        sx={{
           width: 200,
-          padding: 10,
-          backgroundColor: theme.palette.background.paper,
+          p: 1,
+          bgcolor: 'background.paper',
           border: `1px solid ${theme.palette.divider}`,
-          borderRadius: 4,
-          boxShadow: theme.shadows[4],
+          borderRadius: 1,
+          boxShadow: 4,
         }}
       >
-        <div style={{ color: theme.palette.text.secondary, fontSize: 14 }}>No values found</div>
-      </div>
+        <Typography color="text.secondary" fontSize={14}>
+          No values found
+        </Typography>
+      </Paper>
     );
   }
 
+  const allSelected = selectedValues.length === values.length && values.length > 0;
+
   return (
-    <div
+    <Paper
       data-filter-dropdown
-      style={{
+      sx={{
         width: 200,
-        padding: 10,
-        backgroundColor: theme.palette.background.paper,
+        p: 1,
+        bgcolor: 'background.paper',
         border: `1px solid ${theme.palette.divider}`,
-        borderRadius: 4,
-        boxShadow: theme.shadows[4],
+        borderRadius: 1,
+        boxShadow: 4,
         maxHeight: 250,
         overflowY: 'auto',
       }}
     >
-      <div style={{ marginBottom: 8, fontSize: 14, fontWeight: 'bold' }}>
-        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={selectedValues.length === values.length && values.length > 0}
-            onChange={(e) => onFilterChange(e.target.checked ? values : [])}
-            style={{ marginRight: 8 }}
-          />
-          <span style={{ color: theme.palette.text.primary }}>Select All ({values.length})</span>
-        </label>
-      </div>
-      <hr
-        style={{
-          margin: '8px 0',
-          border: 'none',
-          borderTop: `1px solid ${theme.palette.divider}`,
-        }}
-      />
-      {values.map((value, index) => (
-        <div key={`value-${index}`} style={{ marginBottom: 4 }}>
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              cursor: 'pointer',
-              padding: '2px 0',
-              borderRadius: 2,
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = theme.palette.action.hover;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={selectedValues.includes(value)}
-              onChange={(e) => {
-                if (e.target.checked) {
-                  onFilterChange([...selectedValues, value]);
-                } else {
-                  onFilterChange(selectedValues.filter((v) => v !== value));
-                }
-              }}
-              style={{ marginRight: 8 }}
-            />
-            <span
-              style={{
-                fontSize: 14,
-                color: theme.palette.text.primary,
-              }}
-            >
-              {value === null || value === undefined || value === '' ? '(empty)' : String(value)}
-            </span>
-          </label>
-        </div>
-      ))}
-    </div>
+      <Box sx={{ mb: 1, fontSize: 14, fontWeight: 'bold' }}>
+        <FormControlLabel
+          control={<Checkbox checked={allSelected} onChange={(e) => onFilterChange(e.target.checked ? values : [])} />}
+          label={<Typography variant="body2">Select All ({values.length})</Typography>}
+        />
+      </Box>
+
+      <Divider sx={{ my: 1 }} />
+
+      <List disablePadding>
+        {values.map((value, index) => {
+          const isChecked = selectedValues.includes(value);
+          const displayText = value === null || value === undefined || value === '' ? '(empty)' : String(value);
+
+          const handleChange = (checked: boolean) => {
+            if (checked) {
+              // add if not already present
+              const next = selectedValues.includes(value) ? selectedValues : [...selectedValues, value];
+              onFilterChange(next);
+            } else {
+              onFilterChange(selectedValues.filter((v) => v !== value));
+            }
+          };
+
+          return (
+            <ListItem key={`value-${index}`} sx={{ py: 0.5 }}>
+              <FormControlLabel
+                control={<Checkbox checked={isChecked} onChange={(e) => handleChange(e.target.checked)} size="small" />}
+                label={<ListItemText primary={displayText} primaryTypographyProps={{ fontSize: 14 }} />}
+                sx={{ width: '100%', m: 0 }}
+              />
+            </ListItem>
+          );
+        })}
+      </List>
+    </Paper>
   );
 }
 
@@ -511,33 +505,31 @@ export function TablePanel({ contentDimensions, spec, queryResults }: TableProps
                 >
                   {filters.length ? `${filters.length} items` : 'All'}
                 </span>
-                <button
+                <IconButton
                   onClick={(e) => {
-                    handleFilterClick(e, column.accessorKey as string);
+                    handleFilterClick(
+                      e as unknown as React.MouseEvent<HTMLButtonElement>,
+                      column.accessorKey as string
+                    );
                   }}
-                  style={{
+                  sx={{
                     border: `1px solid ${theme.palette.divider}`,
-                    background: theme.palette.background.paper,
+                    bgcolor: 'background.paper',
                     cursor: 'pointer',
-                    fontSize: '12px',
-                    color: filters.length ? theme.palette.primary.main : theme.palette.text.secondary,
+                    fontSize: 12,
+                    color: filters.length ? 'primary.main' : 'text.secondary',
                     padding: '4px 8px',
                     borderRadius: '4px',
-                    minWidth: '20px',
-                    height: '24px',
+                    minWidth: 20,
+                    height: 24,
                     flexShrink: 0,
                     transition: 'all 0.2s ease',
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = theme.palette.action.hover;
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = theme.palette.background.paper;
-                  }}
-                  type="button"
+                  aria-label={`filter-${String(column.accessorKey)}`}
+                  size="small"
                 >
-                  ▼
-                </button>
+                  <Typography sx={{ fontSize: 12, lineHeight: 1 }}>▾</Typography>
+                </IconButton>
 
                 {openFilterColumn === column.accessorKey && (
                   <div
